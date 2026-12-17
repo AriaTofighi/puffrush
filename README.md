@@ -1,5 +1,7 @@
 # Puff Rush
 
+![Puff Rush title screen with a pink, one-eyed runner and the Join lobby button](docs/title-screen.png)
+
 A 90-second territory game for one to four players on a home network. Run out from your colour, draw a striped trail and get home to claim the enclosed land. Cross a rival's open trail to pop them and earn a bean. The most land at the buzzer wins.
 
 ## Run
