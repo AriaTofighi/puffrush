@@ -3,7 +3,7 @@
 // plus optional volume(v), isOn() and render(event, opts) for offline tests.
 //
 // Events: jump flip bean land stun claim bell go win
-// Optional: warn (trail in danger), sprint, launch, chain
+// Optional: warn (trail in danger), sprint, launch, chain, power, shield, bump, rush
 // opts (all optional): {n} intensity/combo step, {gain} 0..1 extra scale
 // (e.g. distance falloff), {pan} -1..1.
 
@@ -24,6 +24,10 @@ const MAX_VOICES = 28,
     warn: 0.1,
     claim: 0.05,
     chain: 0.05,
+    power: 0.08,
+    shield: 0.12,
+    bump: 0.07,
+    rush: 0.5,
   };
 let beanStep = 0,
   beanAt = -9;
@@ -612,5 +616,209 @@ const SOUNDS = {
       });
     });
     tone(v, t + 0.18, { f: [[0, hz(root, 19)]], peak: 0.04, att: 0.004, len: 0.3 });
+  },
+
+  // Power-up pickup: ascending triad sparkle + rising shimmer. n: 1=shield, 2=roller, 3=turbo.
+  power(v, t, o) {
+    const n = Math.max(1, Math.min(3, o.n ?? 1)),
+      root = [587, 659, 784][n - 1],
+      type = n === 1 ? 'sine' : 'triangle';
+    tone(v, t, {
+      f: [
+        [0, root * 0.5],
+        [0.06, root],
+      ],
+      peak: 0.06,
+      att: 0.005,
+      len: 0.12,
+    });
+    [0, 4, 7, 12].forEach((s, i) => {
+      const at = t + i * 0.055,
+        freq = hz(root, s),
+        top = i === 3;
+      tone(v, at, {
+        type,
+        f: [
+          [0, freq * 0.97],
+          [0.018, freq],
+        ],
+        peak: top ? 0.1 : 0.085,
+        att: 0.004,
+        len: top ? 0.28 : 0.16,
+        detune: n === 3 ? 6 : 0,
+      });
+      if (i >= 2)
+        tone(v, at + 0.01, {
+          f: [[0, freq * 2]],
+          peak: top ? 0.035 : 0.025,
+          att: 0.004,
+          len: top ? 0.22 : 0.11,
+        });
+    });
+    hiss(v, t + 0.02, {
+      f: [
+        [0, 1400],
+        [0.32, 4800 + (n - 1) * 700],
+      ],
+      q: 2.2,
+      peak: 0.055,
+      att: 0.05,
+      len: 0.42,
+    });
+  },
+
+  // Bubble Shield save / pop: wet upward bubble chirp + snap into glassy shimmer.
+  shield(v, t) {
+    tone(v, t, {
+      f: [
+        [0, 190],
+        [0.032, 480],
+      ],
+      peak: 0.075,
+      att: 0.002,
+      len: 0.048,
+    });
+    tone(v, t + 0.006, {
+      f: [
+        [0, 270],
+        [0.034, 940],
+        [0.052, 1420],
+      ],
+      peak: 0.14,
+      att: 0.002,
+      len: 0.062,
+    }); // bubble pop!
+    hiss(v, t + 0.036, {
+      f: [
+        [0, 3400],
+        [0.045, 1350],
+      ],
+      q: 2.2,
+      peak: 0.085,
+      att: 0.002,
+      len: 0.055,
+    }); // snap
+    const shim = flutter(v, t + 0.042, 0.275, [14, 9], 0.32);
+    tone(v, t + 0.042, { f: [[0, 1175]], peak: 0.075, att: 0.008, len: 0.275, to: shim });
+    tone(v, t + 0.048, {
+      f: [[0, 1568]],
+      peak: 0.06,
+      att: 0.01,
+      len: 0.265,
+      detune: 7,
+      to: shim,
+    });
+    tone(v, t + 0.055, { f: [[0, 2349]], peak: 0.024, att: 0.008, len: 0.22 });
+    hiss(v, t + 0.042, {
+      kind: 'highpass',
+      f: [
+        [0, 3800],
+        [0.24, 6500],
+      ],
+      q: 0.7,
+      peak: 0.032,
+      att: 0.015,
+      len: 0.25,
+    });
+  },
+
+  // Rubbery belly bounce / comic poot-bump: squish-dip then springy boing.
+  bump(v, t) {
+    const base = R(135, 165);
+    tone(v, t, {
+      f: [
+        [0, base * 1.15],
+        [0.035, base * 0.65],
+        [0.11, base * 1.9],
+        [0.21, base * 1.35],
+      ],
+      peak: 0.15,
+      att: 0.004,
+      len: 0.22,
+    });
+    const wob = flutter(v, t + 0.015, 0.2, [22, 13], 0.45);
+    tone(v, t + 0.015, {
+      type: 'triangle',
+      f: [
+        [0, base * 1.4],
+        [0.04, base * 0.95],
+        [0.115, base * 2.45],
+        [0.2, base * 1.75],
+      ],
+      peak: 0.085,
+      att: 0.006,
+      len: 0.2,
+      to: wob,
+    });
+    hiss(v, t, {
+      f: [
+        [0, 620],
+        [0.075, 1280],
+      ],
+      q: 2.2,
+      peak: 0.06,
+      att: 0.004,
+      len: 0.085,
+    });
+  },
+
+  // "SPLASH RUSH!" final-25s fanfare: 3-note rising brassy triad + crisp air sweep.
+  rush(v, t) {
+    const lp = v.c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 1.4;
+    lp.frequency.setValueAtTime(1100, t);
+    lp.frequency.exponentialRampToValueAtTime(2800, t + 0.26);
+    lp.frequency.exponentialRampToValueAtTime(1600, t + 0.68);
+    lp.connect(v.out);
+    [587, 784, 988].forEach((f, i) => {
+      const at = t + i * 0.12,
+        len = i === 2 ? 0.46 : 0.14;
+      tone(v, at, { type: 'triangle', f: [[0, f]], peak: 0.095, att: 0.006, len });
+      tone(v, at, {
+        type: 'sawtooth',
+        f: [[0, f]],
+        peak: 0.055,
+        att: 0.008,
+        len,
+        detune: 5,
+        to: lp,
+      });
+    });
+    // Chord bloom on the top note
+    tone(v, t + 0.24, { type: 'triangle', f: [[0, 392]], peak: 0.065, att: 0.01, len: 0.46 });
+    tone(v, t + 0.24, { type: 'triangle', f: [[0, 784]], peak: 0.06, att: 0.01, len: 0.46 });
+    tone(v, t + 0.24, { type: 'triangle', f: [[0, 1175]], peak: 0.065, att: 0.012, len: 0.46 });
+    tone(v, t + 0.24, {
+      type: 'sawtooth',
+      f: [[0, 1175]],
+      peak: 0.035,
+      att: 0.012,
+      len: 0.46,
+      detune: -5,
+      to: lp,
+    });
+    hiss(v, t, {
+      f: [
+        [0, 750],
+        [0.26, 3600],
+        [0.64, 2200],
+      ],
+      q: 1.3,
+      peak: 0.065,
+      att: 0.05,
+      len: 0.66,
+    });
+    hiss(v, t + 0.23, {
+      kind: 'highpass',
+      f: [
+        [0, 3200],
+        [0.35, 5800],
+      ],
+      q: 0.6,
+      peak: 0.032,
+      att: 0.02,
+      len: 0.38,
+    });
   },
 };

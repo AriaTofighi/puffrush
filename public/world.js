@@ -494,21 +494,114 @@ const beans = new T.InstancedMesh(beanGeo, gold, 25);
 beans.frustumCulled = false;
 game.add(beans);
 const temp = new T.Object3D(),
+  crownBandGeo = new T.TorusGeometry(0.32, 0.085, 10, 24),
+  crownPeakGeo = new T.ConeGeometry(0.11, 0.28, 6),
+  crownMat = new T.MeshPhongMaterial({
+    color: 0xffc61a,
+    emissive: 0x3b2200,
+    shininess: 85,
+    specular: 0xfff0b0,
+  }),
+  crownJewelMat = new T.MeshPhongMaterial({
+    color: 0xff2f76,
+    emissive: 0x6b082c,
+    shininess: 100,
+    specular: 0xffffff,
+  }),
+  shieldMat = new T.MeshPhongMaterial({
+    color: 0x5ef2ff,
+    emissive: 0x1688aa,
+    transparent: true,
+    opacity: 0.34,
+    shininess: 100,
+    specular: 0xffffff,
+    depthWrite: false,
+  }),
+  haloGeo = new T.TorusGeometry(1, 0.085, 10, 32),
   actors = colors.map((c, i) => {
     const stars = group(game);
     for (let j = 0; j < 3; j++)
       obj(stars, cube, 0xffbc00, 0.66 * sin((j * TAU) / 3), 0, 0.66 * cos((j * TAU) / 3), 0.2, 0.2, 0.2);
-    return { ...player(game, i), stars, land: 0 };
+    const crown = group(game);
+    const band = obj(crown, crownBandGeo, crownMat, 0, 0, 0);
+    band.rotation.x = PI / 2;
+    for (let j = 0; j < 4; j++) {
+      const a = (j * TAU) / 4;
+      obj(crown, crownPeakGeo, crownMat, 0.28 * sin(a), 0.17, 0.28 * cos(a));
+    }
+    ball(crown, crownJewelMat, 0, 0.02, 0.38, 0.085, 0.085, 0.07, small);
+    crown.visible = false;
+    const shield = obj(game, sphere, shieldMat, 0, 0, 0, 1.35, 1.35, 1.35);
+    shield.visible = false;
+    const haloMat = new T.MeshPhongMaterial({
+      color: 0xffe44d,
+      emissive: 0xffe44d,
+      emissiveIntensity: 0.65,
+      shininess: 90,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
+    const halo = obj(game, haloGeo, haloMat, 0, 0, 0, 1, 1, 0.35);
+    halo.rotation.x = PI / 2;
+    halo.visible = false;
+    return { ...player(game, i), stars, crown, shield, halo, haloMat, haloHex: 0xffe44d, land: 0 };
   });
-const puff = new T.InstancedMesh(palmLeaf, mat(white), 60);
+const orbColors = [0x2ee8ff, 0x2ee8ff, 0xff4de6, 0xffb714].map((c) => new T.Color(c));
+const orbCoreMat = new T.MeshPhongMaterial({
+    color: 0x2ee8ff,
+    emissive: 0x2ee8ff,
+    emissiveIntensity: 0.45,
+    shininess: 110,
+    specular: 0xffffff,
+    flatShading: true,
+  }),
+  orbRingMat = new T.MeshPhongMaterial({
+    color: 0x2ee8ff,
+    emissive: 0x2ee8ff,
+    emissiveIntensity: 0.55,
+    shininess: 90,
+    specular: 0xffffff,
+  }),
+  orbBeaconMat = new T.MeshBasicMaterial({
+    color: 0x2ee8ff,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+const orbGroup = group(game),
+  orbFloat = group(orbGroup, 0, 1.38, 0),
+  orbCore = obj(orbFloat, new T.OctahedronGeometry(0.62, 0), orbCoreMat, 0, 0, 0),
+  orbRing = obj(orbFloat, new T.TorusGeometry(0.95, 0.09, 10, 32), orbRingMat, 0, 0, 0),
+  orbBeacon = obj(orbGroup, new T.TorusGeometry(1.15, 0.11, 10, 32), orbBeaconMat, 0, 0.07, 0, 1, 1, 0.35);
+orbBeacon.rotation.x = PI / 2;
+orbGroup.visible = false;
+const sunNormalCol = new T.Color(0xfff6de),
+  sunRushCol = new T.Color(0xffe6ba);
+const puff = new T.InstancedMesh(palmLeaf, mat(white), 96);
 puff.frustumCulled = false;
 game.add(puff);
+const camModes = [
+  { name: 'Dynamic', dist: 8.4, pitch: 0.54, hfov: 84 },
+  { name: 'High Arena', dist: 13.2, pitch: 0.86, hfov: 78 },
+  { name: 'Close Chase', dist: 6.3, pitch: 0.36, hfov: 90 },
+];
 let bursts = [],
   state,
   previous,
   at = 0,
-  yaw,
-  height,
+  yaw = 0,
+  height = 0,
+  camX = 0,
+  camZ = 0,
+  camDist = camModes[0].dist,
+  camPitch = camModes[0].pitch,
+  camHfov = camModes[0].hfov,
+  camMode = 0,
+  pitchBias = 0,
+  zoomBias = 0,
+  shake = 0,
+  steerUntil = 0,
   speed = 0,
   lx = 0,
   lz = 0,
@@ -516,6 +609,7 @@ let bursts = [],
   then = 0,
   raf = 0,
   scale = 1;
+const clamp = (x, lo, hi) => min(hi, max(lo, x));
 const low = new URLSearchParams(location.search).get('gpu') === 'low';
 // Open trails (5-8) are a pale candy stripe so they read as fragile next to solid land.
 const stripe = [
@@ -537,20 +631,27 @@ const swatch = [
 ];
 export function push(players, field, me, round, tick, mask) {
   const v = new Int16Array(field.buffer);
+  const u = new Uint16Array(field.buffer);
   const fresh = !state || state.round !== round || state.seat !== me || tick - state.tick > 10;
   const old = state;
   seat = me;
   at = performance.now();
   for (const a of players) {
     const j = 4 + a.i * 24,
-      k = 175 + 3 * a.i;
+      k = 175 + 3 * a.i,
+      flags = u[j + 18];
     Object.assign(a, {
       y: a.h,
       vx: v[j + 4] / 1000,
       vz: v[j + 5] / 1000,
       face: v[k] / 1000,
-      pace: v[k + 1] / 1000,
+      pace: a.home ?? v[j + 9] / 1000,
       burst: v[k + 2] / 1000,
+      power: (flags >> 3) & 3,
+      streak: (flags >> 5) & 7,
+      bumps: (flags >> 8) & 7,
+      shieldBreaks: (flags >> 11) & 7,
+      splashLand: (flags >> 14) & 3,
     });
     const actor = actors[a.i],
       p = old?.players[a.i];
@@ -563,13 +664,18 @@ export function push(players, field, me, round, tick, mask) {
     // Loop rules: a pop splashes where you were and again where you land. Closing a loop gets the biggest ring.
     if (p.popped !== a.popped) {
       actor.land = 0;
+      if (a.i === seat) shake = max(shake, 0.85);
       bursts.push(
         { x: p.x, y: floorY(p.x, p.z) + p.y, z: p.z, size: 2.6, start: at },
         { x: a.x, y: floorY(a.x, a.z), z: a.z, size: 1.8, start: at },
       );
       continue;
     }
-    if (p.loops !== a.loops) bursts.push({ x: a.x, y: floorY(a.x, a.z), z: a.z, size: 3.6, start: at });
+    if (p.pops !== a.pops && a.i === seat) shake = max(shake, 0.55);
+    if (p.loops !== a.loops) {
+      if (a.i === seat && a.claimed > 80) shake = max(shake, min(0.55, a.claimed / 900));
+      bursts.push({ x: a.x, y: floorY(a.x, a.z), z: a.z, size: 3.6, start: at });
+    }
     if (p.land !== a.land) actor.land = 1;
     if (p.jumps !== a.jumps || p.land !== a.land)
       bursts.push({
@@ -579,15 +685,45 @@ export function push(players, field, me, round, tick, mask) {
         size: a.land !== p.land ? 1.7 : 0.9,
         start: at,
       });
+    if (p.bumps !== a.bumps) {
+      if (a.i === seat) shake = max(shake, 0.55);
+      bursts.push({ x: a.x, y: floorY(a.x, a.z) + a.y, z: a.z, size: 2.2, start: at });
+    }
+    if (p.shieldBreaks !== a.shieldBreaks) {
+      if (a.i === seat) shake = max(shake, 0.7);
+      bursts.push({ x: a.x, y: floorY(a.x, a.z) + a.y + 0.5, z: a.z, size: 3.1, start: at });
+    }
+    if (p.splashLand !== a.splashLand) {
+      if (a.i === seat) shake = max(shake, 0.5);
+      bursts.push({ x: a.x, y: floorY(a.x, a.z), z: a.z, size: 4.1, start: at });
+    }
   }
-  state = { players, v, round, tick, seat };
+  const orbX = v[176] / 1000,
+    orbZ = v[179] / 1000,
+    orbMeta = u[182],
+    orbKind = orbMeta & 7,
+    orbActive = orbKind > 0 && !((orbMeta >> 3) & 1),
+    rush = !!((orbMeta >> 4) & 1),
+    leader = ((orbMeta >> 9) & 7) - 1;
+  if (!fresh && old?.orbActive && !orbActive)
+    bursts.push({ x: old.orbX, y: floorY(old.orbX, old.orbZ) + 1.2, z: old.orbZ, size: 2.8, start: at });
+  state = { players, v, round, tick, seat, orbX, orbZ, orbKind, orbActive, rush, leader };
   previous = fresh ? state : old;
   if (fresh) {
     const a = players[seat];
+    const m = camModes[camMode];
     yaw = a.yaw;
-    height = floorY(a.x, a.z) + a.y;
+    camX = a.x;
+    camZ = a.z;
+    height = floorY(a.x, a.z) + a.y * 0.55;
+    camDist = clamp(m.dist + zoomBias, 4.6, 19.5);
+    camPitch = clamp(m.pitch + pitchBias, 0.2, 1.24);
+    camHfov = m.hfov;
+    shake = 0;
     speed = lx = lz = 0;
     bursts = [];
+    sun.intensity = 2.04;
+    sun.color.copy(sunNormalCol);
   }
   const pixels = paint.image.data;
   let ptr = 0;
@@ -637,11 +773,17 @@ function frame(now) {
   }
   frames++;
   ocean.material.uniforms.time.value = t;
+  const rushLerp = 1 - Math.exp(-5 * dt);
+  sun.intensity = mix(sun.intensity, state.rush ? 2.18 + 0.07 * sin(t * 4.2) : 2.04, rushLerp);
+  sun.color.lerp(state.rush ? sunRushCol : sunNormalCol, rushLerp);
   for (let i = 0; i < 4; i++) {
     const r = actors[i],
       p = previous.players[i],
       b = state.players[i];
     r.stars.visible = r.root.visible && !!b.stun;
+    r.crown.visible = r.root.visible && i === state.leader;
+    r.shield.visible = r.root.visible && b.power === 1;
+    r.halo.visible = r.root.visible && (b.power === 2 || b.power === 3 || b.streak >= 2);
     if (!r.root.visible) continue;
     const a = { ...b };
     if (b.popped === p.popped) for (const key of ['x', 'z', 'y']) a[key] = mix(p[key], b[key], f);
@@ -657,22 +799,86 @@ function frame(now) {
     r.drop.position.y = 0.045;
     r.stars.position.set(a.x, ground + a.y + 2.3, a.z);
     r.stars.rotation.y = t * 6;
+    if (r.crown.visible) {
+      r.crown.position.set(a.x, ground + a.y + 2.38 + 0.12 * sin(t * 4.5), a.z);
+      r.crown.rotation.y = t * 1.8;
+    }
+    if (r.shield.visible) {
+      r.shield.position.set(a.x, ground + a.y + 1.0, a.z);
+      r.shield.scale.setScalar(1.35 + 0.05 * sin(t * 6 + i));
+    }
+    if (r.halo.visible) {
+      const haloHex = b.power === 2 ? 0xff4de6 : b.power === 3 ? 0xffb714 : 0xffe44d;
+      if (r.haloHex !== haloHex) {
+        r.haloHex = haloHex;
+        r.haloMat.color.setHex(haloHex);
+        r.haloMat.emissive.setHex(haloHex);
+      }
+      const rad = (b.power === 2 ? 1.18 : b.power === 3 ? 1.02 : 0.94) * (1 + 0.07 * sin(t * 7 + i));
+      r.halo.position.set(a.x, ground + 0.08, a.z);
+      r.halo.scale.set(rad, rad, 0.35);
+      r.halo.rotation.z = t * 2.4;
+      r.haloMat.opacity = 0.72 + 0.2 * sin(t * 7 + i);
+    }
     if (i === seat) {
-      const follow = 1 - Math.exp(-12 * dt);
-      yaw = turn(yaw, a.yaw, 1 - Math.exp(-21 * dt));
-      height = mix(height, ground + a.y, follow);
-      speed = mix(speed, a.pace + (a.burst > 0 ? 0.32 : 0), 1 - Math.exp(-6 * dt));
-      lx = mix(lx, a.vx * 0.061, follow);
-      lz = mix(lz, a.vz * 0.061, follow);
-      const x = sin(yaw),
-        z = -cos(yaw),
-        lift = max(0, -x * lx - z * lz),
-        d = 5.55 + 0.32 * speed + 0.75 * lift;
-      camera.position.set(a.x - x * d, 3.6 + height * 0.95 + 2.4 * lift, a.z - z * d);
+      const m = camModes[camMode];
+      const follow = 1 - Math.exp(-10.5 * dt);
+      const smooth = 1 - Math.exp(-5.8 * dt);
+      if (now > steerUntil) yaw = turn(yaw, a.yaw, 1 - Math.exp(-11 * dt));
+      camX = mix(camX, a.x, follow);
+      camZ = mix(camZ, a.z, follow);
+      height = mix(height, ground + a.y * 0.55, 1 - Math.exp(-8.5 * dt));
+      speed = mix(speed, a.pace + (a.burst > 0 ? 0.35 : 0), smooth);
+
+      // Intro hero sweep during the 3-2-1 countdown settles smoothly behind the runner on GO.
+      const intro = state.tick < 0 ? clamp(-state.tick / 180, 0, 1) : 0;
+      const introEase = intro * intro * (3 - 2 * intro);
+      const renderYaw = yaw + introEase * 1.15;
+      const fx = sin(renderYaw),
+        fz = -cos(renderYaw);
+
+      // Contextual framing: widen for open trails, reverse runs, and high launches.
+      const fwdDot = (a.vx * fx + a.vz * fz) / 11.6;
+      const reverse = max(0, -fwdDot);
+      const trailFactor = min(1, a.trail / 160);
+      const airFactor = min(1, a.y / 4.2);
+      const dyn = camMode === 0 ? 1 : 0.45;
+      const targetDist = clamp(
+        m.dist + zoomBias + (0.55 * speed + 2.6 * trailFactor + 1.15 * reverse + 1.45 * airFactor) * dyn,
+        4.6,
+        19.5,
+      );
+      const targetPitch = clamp(
+        m.pitch + pitchBias + (0.14 * trailFactor + 0.16 * reverse + 0.05 * airFactor) * dyn,
+        0.2,
+        1.24,
+      );
+      camDist = mix(camDist, targetDist, smooth);
+      camPitch = mix(camPitch, targetPitch, smooth);
+      camHfov = mix(camHfov, m.hfov + 4.5 * speed + 2.5 * airFactor, smooth);
+
+      // Velocity look-ahead shifts focus into your travel path instead of pinning your back dead-center.
+      const ahead = camMode === 1 ? 0.14 : 0.18;
+      lx = mix(lx, clamp(a.vx * ahead, -2.5, 2.5), 1 - Math.exp(-6.5 * dt));
+      lz = mix(lz, clamp(a.vz * ahead, -2.5, 2.5), 1 - Math.exp(-6.5 * dt));
+
+      const horiz = cos(camPitch) * camDist;
+      const vert = sin(camPitch) * camDist;
+      const focusX = camX + lx * 0.45;
+      const focusZ = camZ + lz * 0.45;
+      let cx = focusX - fx * horiz;
+      let cz = focusZ - fz * horiz;
+      let cy = height + 1.05 + vert;
+      cy = max(cy, floorY(clamp(cx, -27, 27), clamp(cz, -18, 18)) + 1.15);
+
+      shake = max(0, shake - 3.2 * dt);
+      const jolt = shake * shake * 0.26;
+      camera.position.set(cx + jolt * sin(t * 59), cy + jolt * cos(t * 47), cz);
       camera.aspect = w / h;
-      camera.fov = (360 / PI) * Math.atan(Math.tan(((87 + 4 * speed) * PI) / 360) / max(1.22, w / h));
+      camera.fov = (360 / PI) * Math.atan(Math.tan((camHfov * PI) / 360) / max(1.22, w / h));
       camera.updateProjectionMatrix();
-      camera.lookAt(a.x + lx + x * 1.48, 1.12 + height * 0.74, a.z + lz + z * 1.48);
+      const fwdBias = (1 - reverse) * (camMode === 1 ? 0.55 : 1.1) * (1 - introEase);
+      camera.lookAt(camX + lx + fx * fwdBias, height + 0.95, camZ + lz + fz * fwdBias);
       for (const rail of rails)
         rail.wall.visible =
           rail.side * (rail.axis ? camera.position.x : camera.position.z) < (rail.axis ? 26.78 : 17.78);
@@ -693,7 +899,34 @@ function frame(now) {
   }
   beans.count = count;
   beans.instanceMatrix.needsUpdate = true;
-  bursts = bursts.filter((b) => now - b.start < 460).slice(-10);
+  const wasOrbVisible = orbGroup.visible;
+  orbGroup.visible = !!state.orbActive;
+  if (state.orbActive) {
+    const oy = floorY(state.orbX, state.orbZ);
+    const targetCol = orbColors[state.orbKind] || orbColors[1];
+    if (!wasOrbVisible) {
+      orbCoreMat.color.copy(targetCol);
+      orbCoreMat.emissive.copy(targetCol);
+      orbRingMat.color.copy(targetCol);
+      orbRingMat.emissive.copy(targetCol);
+      orbBeaconMat.color.copy(targetCol);
+    } else {
+      const colLerp = 1 - Math.exp(-10 * dt);
+      orbCoreMat.color.lerp(targetCol, colLerp);
+      orbCoreMat.emissive.lerp(targetCol, colLerp);
+      orbRingMat.color.lerp(targetCol, colLerp);
+      orbRingMat.emissive.lerp(targetCol, colLerp);
+      orbBeaconMat.color.lerp(targetCol, colLerp);
+    }
+    orbGroup.position.set(state.orbX, oy, state.orbZ);
+    orbFloat.position.y = 1.38 + 0.22 * sin(t * 3.8);
+    orbCore.rotation.set(t * 1.4, t * 2.2, t * 0.7);
+    orbRing.rotation.set(0.65 + 0.25 * sin(t * 2.1), t * 2.6, 0.4 * cos(t * 1.7));
+    const bp = 1 + 0.12 * sin(t * 4.5);
+    orbBeacon.scale.set(bp, bp, 0.35);
+    orbBeaconMat.opacity = 0.42 + 0.2 * sin(t * 4.5);
+  }
+  bursts = bursts.filter((b) => now - b.start < 460).slice(-16);
   count = 0;
   for (const b of bursts)
     for (let k = 0; k < 6; k++) {
@@ -708,6 +941,25 @@ function frame(now) {
   puff.instanceMatrix.needsUpdate = true;
   renderer.render(scene, camera);
   raf = requestAnimationFrame(frame);
+}
+export function cycleCamera() {
+  camMode = (camMode + 1) % camModes.length;
+  pitchBias = 0;
+  zoomBias = 0;
+  return camModes[camMode].name;
+}
+export function nudgeCamera(dYaw, dPitch) {
+  yaw += dYaw;
+  pitchBias = clamp(pitchBias + dPitch, -0.34, 0.56);
+  steerUntil = performance.now() + 90;
+}
+export function zoomCamera(delta) {
+  zoomBias = clamp(zoomBias + delta, -3.0, 5.5);
+}
+export function resetCameraOffset() {
+  pitchBias = 0;
+  zoomBias = 0;
+  steerUntil = 0;
 }
 export function stop() {
   cancelAnimationFrame(raf);

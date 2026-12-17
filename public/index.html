@@ -109,10 +109,12 @@
       <canvas id="map" width="288" height="192"></canvas>
       <div id="call"></div>
       <div id="action"></div>
-      <div id="gauge"><span id="juice"></span> <span id="hint"></span></div>
+      <div id="threat" hidden><span id="threatArrow">▲</span><span id="threatText"></span></div>
+      <div id="power" hidden></div>
+      <div id="gauge"><span id="juice"></span> <span id="hint"></span><span id="streak" hidden></span></div>
       <div id="tips">
-        <kbd>WASD</kbd> Move &nbsp; <kbd>Space</kbd> Poot dash &nbsp; Leave your colour, loop back to
-        claim
+        <kbd>WASD</kbd> Move &nbsp; <kbd>Space</kbd> Poot dash &nbsp; <kbd>Q/E</kbd> or drag · Orbit
+        &nbsp; <kbd>C</kbd> View &nbsp; <kbd>R</kbd> Center
       </div>
       <div id="leave"><kbd>Esc</kbd> Menu</div>
       <output id="perf" hidden></output>
@@ -123,6 +125,7 @@
         <h2>Match lobby</h2>
         <p id="invite"></p>
         <div id="roster"></div>
+        <button id="toggleBots"><kbd>B</kbd><span>Fill with bots</span></button>
         <button id="start"><kbd>Enter</kbd><span>Start match</span></button>
         <button id="leaveRoom"><kbd>Esc</kbd> Leave lobby</button>
       </article>
@@ -137,8 +140,9 @@
         <dl>
           <dt><kbd>WASD</kbd></dt>
           <dd>
-            Move in the direction you press. Use the left and right arrows to turn the camera. You slide
-            faster on your own colour.
+            Move relative to the camera. Turn camera with <kbd>Q/E</kbd>, arrow keys, or mouse drag;
+            press <kbd>C</kbd> to switch angles and <kbd>R</kbd> to recenter. You slide faster on your
+            own colour.
           </dd>
           <dt>Trails</dt>
           <dd>
@@ -153,7 +157,12 @@
           <dt>Launch pads</dt>
           <dd>
             Run across the golden arrows for a free, extra-long poot. High launches sail over trails
-            without cutting them.
+            and land with a knockback splashdown.
+          </dd>
+          <dt>Power-ups</dt>
+          <dd>
+            Grab glowing orbs on the hills for Bubble Shield, Wide Roller, or Fizzy Turbo. Dash into
+            rivals to bump them and steal a bean, and chain loops for speed streaks!
           </dd>
         </dl>
         <button id="close"><kbd>H</kbd> Back</button>

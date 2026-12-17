@@ -58,6 +58,38 @@ test('two clients share state and only the lobby host can start', { timeout: 500
   a.close();
   b.close();
 });
+test('host can toggle optional bots in the lobby and launch with them', { timeout: 5000 }, async (t) => {
+  const game = createGame({ lan: false });
+  t.after(() => game.close());
+  game.listen(0);
+  await once(game.server, 'listening');
+  const host = '127.0.0.1:' + game.server.address().port;
+  const origin = 'http://' + host;
+  const c = new WS('ws://' + host + '/play', { origin });
+  const wait = (pattern) =>
+    new Promise((resolve) => {
+      const onMessage = (b, binary) => {
+        if (pattern ? !binary && pattern.test(b.toString()) : binary) {
+          c.off('message', onMessage);
+          resolve(b);
+        }
+      };
+      c.on('message', onMessage);
+    });
+  await once(c, 'open');
+  c.send('join-local');
+  await wait(/^bots 0$/);
+  c.send('bots');
+  await wait(/^bots 14$/);
+  c.send('bot 2');
+  await wait(/^bots 10$/);
+  const pkt = wait();
+  c.send('start');
+  const buf = await pkt;
+  // Seat 0 human + seats 1 and 3 bots => active mask 1 | 2 | 8 = 11.
+  assert.equal(buf.readUInt16LE(6), 11);
+  c.close();
+});
 
 test('hosted games accept only the configured host and HTTPS origin', async (t) => {
   const publicOrigin = 'https://play.example.com';

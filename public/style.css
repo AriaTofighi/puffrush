@@ -488,9 +488,91 @@ dd {
   border: 0.11em dashed #9285a8;
 }
 #start,
+#toggleBots,
 #leaveRoom {
   padding: 0.43em 1em;
   border-radius: 2em;
+}
+#toggleBots {
+  background: #e4f7ff;
+  border: 0.12em solid var(--ink);
+  box-shadow: 0 0.12em 0 var(--ink);
+  width: 100%;
+  margin: 0.35em auto 0.2em;
+  font-size: 0.9em;
+}
+#toggleBots.active {
+  background: #ccf8e8;
+}
+#roster .bot {
+  background: #e8f6ff;
+}
+#roster .clickable {
+  cursor: pointer;
+}
+#roster .clickable:hover {
+  filter: brightness(0.96);
+}
+#board .leader {
+  box-shadow: 0 0 0 2px #ffcf24;
+}
+#timer.rush {
+  border-color: #ffcf24;
+  background: #5b1448;
+  animation: throb 0.45s ease-in-out infinite alternate;
+}
+#power {
+  bottom: 14.5vh;
+  padding: 0.28em 0.9em;
+  border-radius: 1.2em;
+  border: 2px solid white;
+  background: #1b2852ee;
+  font-family: Fredoka;
+  font-size: 0.95em;
+  letter-spacing: 0.02em;
+}
+#power.p1 {
+  background: #0d5e7ae8;
+  border-color: #5ef2ff;
+  color: #cffbff;
+}
+#power.p2 {
+  background: #6c1260e8;
+  border-color: #ff6cf0;
+  color: #ffd6fa;
+}
+#power.p3 {
+  background: #7c4200e8;
+  border-color: #ffd038;
+  color: #fff0a8;
+}
+#streak {
+  margin-left: 0.65em;
+  padding: 0.08em 0.5em;
+  border-radius: 1em;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: Fredoka;
+  font-size: 0.86em;
+}
+#threat {
+  top: 25.5%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.22em 0.8em;
+  border-radius: 1.2em;
+  background: #6b1132e6;
+  border: 2px solid #ff8297;
+  color: #ffd4dc;
+  font-family: Fredoka;
+  font-size: 0.95em;
+}
+#threatArrow {
+  display: inline-block;
+  font-size: 1.15em;
+  color: #ffcf24;
+  transition: transform 0.08s linear;
 }
 #start {
   background: var(--yellow);

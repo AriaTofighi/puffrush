@@ -128,3 +128,106 @@ test('a four-player round freezes at 90 seconds and the lobby can start again', 
   assert.deepEqual(a.score, [199, 0, 199, 0]);
   verify(a);
 });
+test('runner faces travel direction on reverse/strafe and camera respects manual orbit and recenter', () => {
+  const a = match(1),
+    p = a.p[0];
+  p.x = 0;
+  p.z = 0;
+  p.yaw = 0;
+  p.face = 0;
+  // Moving backward (S) turns the runner to face toward the camera without whipping camera yaw around.
+  a.input(0, 2);
+  for (let i = 0; i < 30; i++) a.advance();
+  assert.ok(Math.abs(Math.abs(p.face) - Math.PI) < 0.15);
+  assert.equal(p.yaw, 0);
+  // Manual camera steer orbits yaw and suppresses auto-follow while held.
+  a.input(0, 0);
+  a.steer(0, 0.5);
+  assert.ok(Math.abs(p.yaw - 0.5) < 1e-6);
+  const faceBefore = p.face;
+  for (let i = 0; i < 10; i++) a.advance();
+  assert.ok(Math.abs(p.face - faceBefore) < 0.05);
+  // Recenter smoothly swings camera yaw toward runner facing direction.
+  a.recenter(0);
+  for (let i = 0; i < 40; i++) a.advance();
+  const diff = Math.atan2(Math.sin(p.face - p.yaw), Math.cos(p.face - p.yaw));
+  assert.ok(Math.abs(diff) < 0.1);
+});
+test('AI bots fill empty seats, carve loops, and stay packet-valid across a full round', () => {
+  const a = new Arena();
+  a.start(1, 15); // seat 0 human, seats 1..3 bots (human takes priority on seat 0)
+  assert.equal(a.bots, 14);
+  assert.equal(a.humans, 15);
+  for (let i = 0; i < 180; i++) a.advance();
+  for (let i = 0; i < DURATION; i++) {
+    a.advance();
+    if (i % 600 === 0) verify(a);
+  }
+  const botLoops = a.p.slice(1).reduce((s, p) => s + p.loops, 0);
+  assert.ok(botLoops >= 6, 'expected bots to close multiple loops, got ' + botLoops);
+  assert.equal(a.rush, true);
+  verify(a);
+});
+test('Bubble Shield saves from trail cut, Wide Roller widens trail, Fizzy Turbo dashes for free', () => {
+  // 1) Bubble Shield absorbs trail cut
+  const a = match(3),
+    [p, q] = a.p;
+  p.power = 1;
+  p.powerTime = 10;
+  walk(a, -22, 4);
+  walk(a, -14, 4);
+  const trailBefore = p.trail;
+  q.x = -18;
+  q.z = 4;
+  a.advance();
+  assert.equal(p.popped, 0);
+  assert.equal(p.power, 0);
+  assert.equal(p.shieldBreaks, 1);
+  assert.ok(p.trail >= trailBefore);
+  // 2) Wide Roller paints a wider trail than normal
+  const normal = match(1);
+  walk(normal, -22, 6);
+  const roller = match(1);
+  roller.p[0].power = 2;
+  roller.p[0].powerTime = 8;
+  walk(roller, -22, 6);
+  assert.ok(roller.p[0].trail > normal.p[0].trail * 1.4);
+  // 3) Fizzy Turbo allows poot dash with 0 beans
+  const turbo = match(1);
+  Object.assign(turbo.p[0], { x: -9, z: 8, yaw: Math.PI / 2, juice: 0, power: 3, powerTime: 6 });
+  turbo.input(0, 65);
+  turbo.input(0, 1);
+  turbo.advance();
+  assert.equal(turbo.p[0].poot, true);
+  assert.equal(turbo.p[0].juice, 0);
+  verify(turbo);
+});
+test('poot bump knocks back rival and steals a bean, big loops reward streak, bean and leader crown', () => {
+  const a = match(3),
+    [p, q] = a.p;
+  // Poot bump steals a bean
+  Object.assign(p, { x: 3, z: 3, vx: 18, vz: 0, burst: 0.7, juice: 0 });
+  Object.assign(q, { x: 4.0, z: 3, vx: 0, vz: 0, juice: 2 });
+  a.advance();
+  assert.equal(p.bumps, 1);
+  assert.equal(q.bumps, 1);
+  assert.equal(p.juice, 1);
+  assert.equal(q.juice, 1);
+  assert.ok(q.vx > 8);
+  // Big loop + stolen rival land + streak + leader crown
+  const b = match(3);
+  for (const bean of b.beans) bean.wait = 999;
+  b.paint(1, -17, 9, 2.5);
+  b.p[0].juice = 0;
+  walk(b, -22, 5);
+  walk(b, -12, 5);
+  walk(b, -12, 13);
+  walk(b, -21, 13);
+  assert.equal(b.p[0].streak, 1);
+  assert.equal(b.p[0].bigLoops, 1);
+  assert.equal(b.p[0].juice, 1);
+  assert.equal(b.p[0].stolenFrom, 2);
+  assert.ok(b.p[0].stolen > 0);
+  assert.equal(b.leader, 0);
+  verify(b);
+});

@@ -15,9 +15,10 @@ npm start
 
 Open [Puff Rush](http://127.0.0.1:8800/) in a WebGL 2 browser. The terminal prints another link for friends on the same Wi-Fi. Only the host needs Node. After installation, the host serves the game, Three.js and fonts locally. No Internet connection is needed to play.
 
-- **Enter** joins the lobby. The first player is host. Wait for friends to join, then press **Enter** again to start. Try a solo round or open a second tab to practice. Empty seats stay empty.
-- **WASD** moves. **Q/E** or the left and right arrows turn the camera. You slide faster on your own colour.
-- **Space** spends one bean on a poot dash or hops if you have none. Hold back to backflip during a dash. Gold launch pads are free.
+- **Enter** joins the lobby. The first player is host. Wait for friends to join, press **B** (or click open seats) to toggle optional AI bots, then press **Enter** again to start.
+- **WASD** moves relative to the camera. **Q/E**, the left and right arrows, or mouse drag orbit the camera; scroll zooms, **C** cycles camera views (Dynamic / High Arena / Close Chase), and **R** recenters behind your runner. You slide faster on your own colour.
+- **Space** spends one bean on a poot dash (ram rivals to bump them and steal a bean!) or hops if you have none. Hold back to backflip during a dash. Gold launch pads are free and land with a knockback splashdown.
+- **Power-ups & Finale**: Glowing orbs spawn on the hills for Bubble Shield, Wide Roller, or Fizzy Turbo. Chain loops for speed streaks, close big loops for bonus beans, and fight through the final 25-second **Splash Rush**!
 - **H** opens help at the title screen. **M** toggles sound. **P** shows frame rate and resolution. **Esc** leaves the match. After results, **Enter** returns everyone to the lobby.
 
 Use [power saver](http://127.0.0.1:8800/?gpu=low) on slower machines or append `?gpu=low` to the Wi-Fi link.

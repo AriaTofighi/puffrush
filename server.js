@@ -60,16 +60,24 @@ export function createGame({ lan = true, publicOrigin = '' } = {}) {
     arena = new Arena();
   let leader = null,
     playing = false,
+    botMask = 0,
     clock = null;
   const mask = () => slots.reduce((m, c, i) => (c ? m | (1 << i) : m), 0);
   function announce() {
     const seats = slots.filter(Boolean);
-    if (!seats.length) stopRound();
+    if (!seats.length) {
+      stopRound();
+      botMask = 0;
+    }
+    botMask &= ~mask();
     if (!seats.includes(leader)) leader = seats[0] || null;
     for (const c of hub.clients) {
       if (c.readyState !== WS.OPEN) continue;
       c.send('status 1 ' + seats.length + ' ' + Number(playing));
-      if (!playing && c.seat >= 0) c.send('lobby ' + c.seat + ' ' + leader.seat + ' ' + mask());
+      if (!playing && c.seat >= 0) {
+        c.send('lobby ' + c.seat + ' ' + leader.seat + ' ' + mask());
+        c.send('bots ' + botMask);
+      }
     }
   }
   function leave(c) {
@@ -92,7 +100,7 @@ export function createGame({ lan = true, publicOrigin = '' } = {}) {
   }
   function start() {
     playing = true;
-    arena.start(mask());
+    arena.start(mask(), botMask & ~mask());
     slots.forEach((c, i) => c?.send('seat ' + i));
     announce();
     publish();
@@ -144,10 +152,23 @@ export function createGame({ lan = true, publicOrigin = '' } = {}) {
           c.seat = i;
           announce();
         } else if (s === 'start' && c === leader && !playing) start();
-        else if (s === 'again' && playing && arena.tick === DURATION && c.seat >= 0) {
+        else if (s === 'bots' && c === leader && !playing) {
+          const open = 15 & ~mask();
+          botMask = botMask & open ? 0 : open;
+          announce();
+        } else if (/^bot [0-3]$/.test(s) && c === leader && !playing) {
+          const bit = 1 << Number(s[4]);
+          if (!(mask() & bit)) {
+            botMask ^= bit;
+            announce();
+          }
+        } else if (s === 'again' && playing && arena.tick === DURATION && c.seat >= 0) {
           stopRound();
           announce();
         } else if (playing && c.seat >= 0 && /^\d{1,3}$/.test(s)) arena.input(c.seat, Number(s) & 127);
+        else if (playing && c.seat >= 0 && /^steer -?\d+(?:\.\d+)?$/.test(s))
+          arena.steer(c.seat, Number(s.slice(6)));
+        else if (playing && c.seat >= 0 && s === 'recenter') arena.recenter(c.seat);
       });
       announce();
     });
