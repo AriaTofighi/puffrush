@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Puff Rush · Splash Park · Three.js</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="home">
+      <div id="waves"></div>
+      <div id="splash">
+        <div id="menu">
+          <h1><span data-text="PUFF">PUFF</span><span data-text="RUSH">RUSH</span></h1>
+          <button id="play"><kbd>Enter</kbd> <span>Join lobby</span></button>
+          <button id="guide"><kbd>H</kbd> How to play</button>
+        </div>
+        <svg id="star" viewBox="0 0 500 500" aria-hidden="true">
+          <defs>
+            <radialGradient id="pink" cx=".32" cy=".19" r=".78">
+              <stop stop-color="#ff9ab5" />
+              <stop offset=".52" stop-color="#ff5086" />
+              <stop offset="1" stop-color="#ed2262" />
+            </radialGradient>
+            <linearGradient id="ice" x2=".2" y2="1">
+              <stop stop-color="white" />
+              <stop offset=".68" stop-color="white" />
+              <stop offset="1" stop-color="#c2e2ff" />
+            </linearGradient>
+            <g id="bean" stroke="#e27e05" stroke-width="4" stroke-linejoin="round">
+              <path fill="#ffce16" d="M3 43Q-11 4 25 0Q53 -1 45 23Q38 37 48 48Q60 69 40 77Q14 85 3 43Z" />
+              <path
+                d="M12 30Q9 14 24 11"
+                stroke="#fff893"
+                fill="none"
+                stroke-width="7"
+                stroke-linecap="round"
+              />
+            </g>
+            <path id="spark" d="M0 -22Q2 -3 17 0Q3 2 0 22Q-2 3 -17 0Q-3 -2 0 -22" fill="#fff" />
+          </defs>
+          <g fill="url(#ice)">
+            <circle cx="97" cy="362" r="51" />
+            <circle cx="177" cy="345" r="56" />
+            <circle cx="150" cy="388" r="60" />
+            <circle cx="64" cy="399" r="22" />
+            <circle cx="34" cy="352" r="10" />
+          </g>
+          <use href="#bean" transform="translate(74 72) rotate(32) scale(.93)" />
+          <use href="#bean" transform="translate(410 315) rotate(-26) scale(.8)" />
+          <use href="#spark" x="136" y="87" />
+          <use href="#spark" x="458" y="295" />
+          <use href="#spark" x="31" y="183" />
+          <use href="#spark" x="356" y="40" />
+          <g transform="rotate(12 257 249)" stroke="#372052" stroke-width="7" stroke-linejoin="round">
+            <ellipse
+              cx="376"
+              cy="245"
+              rx="72"
+              ry="35"
+              transform="rotate(-45 376 245)"
+              fill="url(#pink)"
+            />
+            <ellipse cx="163" cy="374" rx="54" ry="42" transform="rotate(-42 163 374)" fill="url(#ice)" />
+            <path
+              fill="url(#pink)"
+              d="M111 242C112 139 180 85 263 85C355 85 407 174 411 260C418 358 334 381 254 380C153 379 104 336 111 242Z"
+            />
+            <path d="M254 89Q162 103 173 41Q236 21 254 89Z" fill="#a5ef44" />
+            <path d="M254 89Q250 19 319 22Q327 88 254 89Z" fill="#2cdb92" />
+            <ellipse cx="285" cy="199" rx="87" ry="89" fill="url(#ice)" />
+            <ellipse cx="298" cy="198" rx="54" ry="60" fill="#3e214f" />
+            <g stroke="none">
+              <ellipse cx="303" cy="185" rx="45" ry="48" fill="#24173b" />
+              <circle cx="280" cy="166" r="17" fill="white" />
+              <circle cx="325" cy="197" r="8" fill="white" />
+              <ellipse cx="200" cy="272" rx="23" ry="10" fill="#ff969a" />
+              <ellipse cx="371" cy="263" rx="18" ry="10" fill="#ff969a" />
+            </g>
+            <path d="M263 305Q295 315 323 300C326 334 275 348 263 305Z" fill="#702347" />
+            <path d="M277 322Q291 312 311 320Q298 337 277 322Z" fill="#ff8b9f" stroke="none" />
+            <path d="M147 252Q77 209 68 254Q62 305 126 310" fill="url(#pink)" stroke-linecap="round" />
+            <g transform="rotate(31 344 365)">
+              <ellipse cx="344" cy="365" rx="54" ry="68" fill="url(#ice)" />
+              <ellipse cx="360" cy="365" rx="38" ry="57" fill="#ffbe17" />
+              <path
+                d="M349 342L372 342M345 362L376 362M349 382L372 382"
+                stroke="#f08d09"
+                stroke-linecap="round"
+              />
+            </g>
+            <path
+              d="M144 195Q151 170 170 154"
+              fill="none"
+              stroke="#ffbbcc"
+              stroke-width="12"
+              stroke-linecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+      <footer><span id="status">Connecting to Splash Park…</span><span id="address"></span></footer>
+    </main>
+    <main id="arena" hidden>
+      <canvas id="screen"></canvas>
+      <div id="board"></div>
+      <div id="timer">1:30</div>
+      <canvas id="map" width="288" height="192"></canvas>
+      <div id="call"></div>
+      <div id="action"></div>
+      <div id="gauge"><span id="juice"></span> <span id="hint"></span></div>
+      <div id="tips">
+        <kbd>WASD</kbd> Move &nbsp; <kbd>Space</kbd> Poot dash &nbsp; Leave your colour, loop back to
+        claim
+      </div>
+      <div id="leave"><kbd>Esc</kbd> Menu</div>
+      <output id="perf" hidden></output>
+    </main>
+    <div class="overlay" id="lobby" hidden>
+      <article>
+        <p id="roomName">SPLASH PARK</p>
+        <h2>Match lobby</h2>
+        <p id="invite"></p>
+        <div id="roster"></div>
+        <button id="start"><kbd>Enter</kbd><span>Start match</span></button>
+        <button id="leaveRoom"><kbd>Esc</kbd> Leave lobby</button>
+      </article>
+    </div>
+    <div class="overlay" id="help" hidden>
+      <article>
+        <h2>How to play</h2>
+        <p>
+          Own the most ground after 90 seconds. Leave your colour to draw a trail, then get back home to
+          claim everything inside the loop, rival ground included.
+        </p>
+        <dl>
+          <dt><kbd>WASD</kbd></dt>
+          <dd>
+            Move in the direction you press. Use the left and right arrows to turn the camera. You slide
+            faster on your own colour.
+          </dd>
+          <dt>Trails</dt>
+          <dd>
+            Your open trail is striped. If a rival touches it you pop, lose the trail and float home.
+            Touch theirs to pop them and win a bean.
+          </dd>
+          <dt><kbd>Space</kbd></dt>
+          <dd>
+            With a bean, a poot dash flips you far forward. Use it to race home or lunge at a trail. With
+            no beans you just hop.
+          </dd>
+          <dt>Launch pads</dt>
+          <dd>
+            Run across the golden arrows for a free, extra-long poot. High launches sail over trails
+            without cutting them.
+          </dd>
+        </dl>
+        <button id="close"><kbd>H</kbd> Back</button>
+      </article>
+    </div>
+    <div class="overlay" id="end" hidden>
+      <article>
+        <h2 id="winner"></h2>
+        <div id="results"></div>
+        <button id="again"><kbd>Enter</kbd> Lobby</button><button id="back"><kbd>Esc</kbd> Menu</button>
+      </article>
+    </div>
+    <button id="sound"><kbd>M</kbd> Sound on</button>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
