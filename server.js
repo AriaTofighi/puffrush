@@ -29,17 +29,22 @@ for (const dir of ['', 'lib/']) {
   }
 }
 
-export function createGame({ lan = true } = {}) {
-  const ips = lan
+export function createGame({ lan = true, publicOrigin = '' } = {}) {
+  const site = publicOrigin ? new URL(publicOrigin) : null;
+  if (site && (site.protocol !== 'https:' || site.origin !== publicOrigin))
+    throw new Error('PUBLIC_ORIGIN must be an HTTPS origin without a trailing slash');
+
+  const ips = lan && !site
     ? Object.values(networkInterfaces())
         .flat()
         .filter((a) => a.family === 'IPv4' && !a.internal && privateIP(a.address))
         .map((a) => a.address)
     : [];
-  const allowed = (req) =>
+  const allowed = (req) => site ? req.headers.host === site.host :
     privateIP(req.socket.remoteAddress) &&
     ['localhost', '127.0.0.1', ...ips].includes((req.headers.host || '').split(':')[0]);
   const server = http.createServer((req, res) => {
+    if (req.url === '/healthz' && req.method === 'GET') return res.writeHead(200).end('ok');
     const url = req.url.split('?')[0],
       file = assets.get(url === '/' ? '/index.html' : url);
     if (!allowed(req) || !file || !['GET', 'HEAD'].includes(req.method)) return res.writeHead(404).end();
@@ -114,7 +119,7 @@ export function createGame({ lan = true } = {}) {
     if (
       !allowed(req) ||
       req.url != '/play' ||
-      req.headers.origin !== 'http://' + req.headers.host ||
+      req.headers.origin !== (site?.origin ?? 'http://' + req.headers.host) ||
       hub.clients.size >= 24
     )
       return socket.destroy();
@@ -125,7 +130,8 @@ export function createGame({ lan = true } = {}) {
       c.on('close', () => leave(c));
       c.on('error', () => c.terminate());
       const host = req.headers.host.split(':')[0];
-      if (ips.length)
+      if (site) c.send('address ' + site.origin);
+      else if (ips.length)
         c.send('address http://' + (ips.includes(host) ? host : ips[0]) + ':' + server.address().port);
       c.on('message', (data, binary) => {
         if (binary) return;
@@ -166,8 +172,11 @@ export function createGame({ lan = true } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const game = createGame({ lan: !process.argv.includes('--local') });
+  const local = process.argv.includes('--local');
+  const publicOrigin = local ? '' : process.env.PUBLIC_ORIGIN;
+  const game = createGame({ lan: !local, publicOrigin });
   game.server.on('listening', () => {
+    if (publicOrigin) return console.log('Puff Rush  ' + publicOrigin);
     for (const ip of ['127.0.0.1', ...new Set(game.ips)])
       console.log('Puff Rush  http://' + ip + ':' + game.server.address().port + '/');
   });

@@ -58,3 +58,22 @@ test('two clients share state and only the lobby host can start', { timeout: 500
   a.close();
   b.close();
 });
+
+test('hosted games accept only the configured host and HTTPS origin', async (t) => {
+  const publicOrigin = 'https://play.example.com';
+  const game = createGame({ lan: false, publicOrigin });
+  t.after(() => game.close());
+  game.listen(0);
+  await once(game.server, 'listening');
+  const base = '127.0.0.1:' + game.server.address().port;
+  assert.equal((await fetch('http://' + base + '/healthz')).status, 200);
+  assert.equal((await fetch('http://' + base + '/')).status, 404);
+  const connect = (origin, host = 'play.example.com') =>
+    new WS('ws://' + base + '/play', { origin, headers: { Host: host } });
+  await once(connect('https://other.example.com'), 'error');
+  await once(connect(publicOrigin, 'other.example.com'), 'error');
+  const player = connect(publicOrigin);
+  const [address] = await once(player, 'message');
+  assert.equal(address.toString(), 'address ' + publicOrigin);
+  player.close();
+});

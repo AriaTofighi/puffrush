@@ -38,3 +38,9 @@ Use `npm ci` for a clean install of the exact versions in `package-lock.json`. R
 - `public/game.js`, `world.js` and `audio.js` handle browser input, the HUD, local Three.js rendering and synthesized audio.
 
 Three.js and ws include their licences in their npm packages. The browser assets in `public/lib/` include the Three.js, Fredoka and Nunito licences.
+
+## Coolify
+
+Deploy the Dockerfile as one instance with internal port 8800. Set the runtime variable `PUBLIC_ORIGIN` to the exact HTTPS address, such as `https://play.example.com` without a trailing slash. Route that domain through the HTTPS proxy with WebSocket upgrades enabled. Keep the container port private. The health check uses `/healthz`.
+
+Anyone with access can join the same four-seat lobby. A restart ends the current match. Leave `PUBLIC_ORIGIN` unset for normal LAN play.

@@ -164,7 +164,7 @@ function connect() {
         if (ready && !was && want && active) send('join-local');
         status();
       }
-      if (kind === 'address') $('address').textContent = 'Join on Wi-Fi · ' + x;
+      if (kind === 'address') $('address').textContent = (x.startsWith('https://') ? 'Join · ' : 'Join on Wi-Fi · ') + x;
       if (kind === 'full') menu();
       if (kind === 'seat') {
         waiting = false;
