@@ -2,7 +2,8 @@ import http from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import WS from './vendor/ws/index.js';
+import { createRequire } from 'node:module';
+import WS, { WebSocketServer } from 'ws';
 import { Arena, HZ, DURATION } from './arena.js';
 
 const privateIP = (ip) => /^(127\.0\.0\.1$|192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(ip);
@@ -14,6 +15,11 @@ const mime = {
   txt: 'text/plain',
 };
 const assets = new Map();
+// Expose only the browser modules used by world.js.
+const threeEntry = pathToFileURL(createRequire(import.meta.url).resolve('three'));
+for (const file of ['three.module.min.js', 'three.core.min.js']) {
+  assets.set('/lib/' + file, { type: mime.js, data: readFileSync(new URL(file, threeEntry)) });
+}
 for (const dir of ['', 'lib/']) {
   const base = new URL('./public/' + dir, import.meta.url);
   for (const file of readdirSync(base, { withFileTypes: true })) {
@@ -44,7 +50,7 @@ export function createGame({ lan = true } = {}) {
     });
     res.end(req.method === 'HEAD' ? undefined : file.data);
   });
-  const hub = new WS.WebSocketServer({ noServer: true, maxPayload: 128, perMessageDeflate: false });
+  const hub = new WebSocketServer({ noServer: true, maxPayload: 128, perMessageDeflate: false });
   const slots = [null, null, null, null],
     arena = new Arena();
   let leader = null,

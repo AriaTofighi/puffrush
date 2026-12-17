@@ -9,10 +9,11 @@ A 90-second territory game for one to four players on a home network. Run out fr
 Clone the repository, open the project directory in a terminal and run this with Node.js 20 or newer.
 
 ```sh
-node server.js
+npm install
+npm start
 ```
 
-Open [Puff Rush](http://127.0.0.1:8800/) in a WebGL 2 browser. The terminal prints another link for friends on the same Wi-Fi. Only the host needs Node. All libraries, fonts and game assets are included, so no package install or Internet connection is needed after cloning. You can also use `npm start`.
+Open [Puff Rush](http://127.0.0.1:8800/) in a WebGL 2 browser. The terminal prints another link for friends on the same Wi-Fi. Only the host needs Node. After installation, the host serves the game, Three.js and fonts locally. No Internet connection is needed to play.
 
 - **Enter** joins the lobby. The first player is host. Wait for friends to join, then press **Enter** again to start. Try a solo round or open a second tab to practice. Empty seats stay empty.
 - **WASD** moves. **Q/E** or the left and right arrows turn the camera. You slide faster on your own colour.
@@ -25,15 +26,15 @@ Use [power saver](http://127.0.0.1:8800/?gpu=low) on slower machines or append `
 
 The server listens on port 8800 and accepts loopback and private IPv4 clients by default. Use a trusted LAN. Anyone there can join an open seat. This server uses plain HTTP and WebSockets and has no accounts. Do not forward its port to the Internet. If friends cannot connect, check that both devices are on the same network and guest isolation is off.
 
-Run `node server.js --local` for a single computer, set the `PORT` environment variable to change ports, and press Ctrl+C to stop. Restart after editing assets. A static site alone cannot run the multiplayer server.
+Run `npm start -- --local` for a single computer, set the `PORT` environment variable to change ports, and press Ctrl+C to stop. Restart after editing assets. A static site alone cannot run the multiplayer server.
 
 ## Development
 
-Run `node --test` to exercise the game rules and a two-player WebSocket lobby.
+Use `npm ci` for a clean install of the exact versions in `package-lock.json`. Run `npm test` to exercise the game rules and a two-player WebSocket lobby.
 
 - `server.js` serves the public files and manages seats, a 60 Hz simulation and 30 Hz state updates.
 - `arena.js` owns movement, pickups, trail collisions, flood-fill scoring and binary snapshots.
 - `public/course.js` shares terrain between physics and rendering.
 - `public/game.js`, `world.js` and `audio.js` handle browser input, the HUD, local Three.js rendering and synthesized audio.
 
-Third-party licences are included with Three.js and the Fredoka and Nunito fonts in `public/lib/` and with ws in `vendor/ws/`.
+Three.js and ws include their licences in their npm packages. The browser assets in `public/lib/` include the Three.js, Fredoka and Nunito licences.

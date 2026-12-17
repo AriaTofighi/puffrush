@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createGame } from '../server.js';
-import WS from '../vendor/ws/index.js';
+import WS from 'ws';
 
 test('two clients share state and only the lobby host can start', { timeout: 5000 }, async (t) => {
   const game = createGame({ lan: false });
@@ -20,8 +20,12 @@ test('two clients share state and only the lobby host can start', { timeout: 500
     '/course.js',
     '/world.js',
     '/lib/three.module.min.js',
+    '/lib/three.core.min.js',
   ]) {
     assert.equal((await fetch(origin + file)).status, 200);
+  }
+  for (const pkg of ['three', 'ws']) {
+    assert.equal((await fetch(origin + '/node_modules/' + pkg + '/package.json')).status, 404);
   }
   const connect = () => new WS('ws://' + host + '/play', { origin });
   const wait = (c, pattern) =>

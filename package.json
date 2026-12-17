@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "description": "A keyboard-only Three.js territory game for up to four friends.",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js", "test": "node --test" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "ws": "^8.23.3"
+  }
 }
